@@ -1,0 +1,38 @@
+name: Build LiteBoard
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+          pip install --no-deps pyrnnoise==0.4.6
+      - name: Build
+        run: >
+          pyinstaller --noconfirm --clean --onedir --windowed --name LiteBoard --icon assets\icon.ico
+          --add-data "liteboard\web;web" --collect-binaries pyrnnoise --hidden-import pystray._win32
+          --exclude-module tkinter --exclude-module matplotlib --exclude-module scipy run_liteboard.py
+      - name: Smoke test (RNNoise + audio libs load)
+        run: python -c "from liteboard import denoise, engine; assert denoise.available(); print(engine.Engine().devices())"
+      - name: Zip
+        run: Compress-Archive -Path dist\LiteBoard -DestinationPath LiteBoard-windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LiteBoard-windows
+          path: LiteBoard-windows.zip
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: LiteBoard-windows.zip

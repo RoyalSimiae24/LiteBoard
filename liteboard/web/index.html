@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#121218">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<title>LiteBoard</title>
+<style>
+:root{--bg:#121218;--card:#1c1c25;--card2:#262632;--line:#30303d;--txt:#ececf3;--dim:#9a9aae;--acc:#7c5cff;--ok:#2fd37a;--bad:#ff5470;--warn:#ffb547}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+header{position:sticky;top:0;z-index:5;background:rgba(18,18,24,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 12px;display:flex;gap:8px;align-items:center}
+h1{font-size:17px;margin:0 auto 0 0;letter-spacing:.3px}
+h1 span{color:var(--acc)}
+button{font:inherit;color:inherit;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer}
+button:active{transform:scale(.97)}
+.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+.pill{border-radius:99px;padding:7px 12px;font-size:14px;white-space:nowrap}
+.pill.on{background:#173d2a;border-color:#2a6b49;color:#8ff0bb}
+.pill.off{background:#3d1720;border-color:#6b2a39;color:#ffb3c1}
+main{padding:12px;max-width:1100px;margin:0 auto}
+.bar{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+input,select{font:inherit;color:var(--txt);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 11px;min-width:0}
+input[type=range]{padding:0;accent-color:var(--acc);background:none;border:0}
+.grow{flex:1 1 200px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tile{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 12px 12px;min-height:84px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;user-select:none;overflow:hidden}
+.tile:active{background:var(--card2)}
+.tile.playing{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.tile .nm{font-weight:600;word-break:break-word;padding-right:22px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tile .meta{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.tag{font-size:11px;padding:2px 6px;border-radius:6px;background:var(--card2);color:var(--dim)}
+.tag.yt{background:#4a1520;color:#ff9aac}
+.tile .ed{position:absolute;top:6px;right:6px;background:none;border:0;padding:4px 7px;color:var(--dim);font-size:18px;line-height:1}
+.prog{position:absolute;left:0;bottom:0;height:3px;background:var(--acc);width:0}
+.empty{color:var(--dim);text-align:center;padding:40px 10px}
+.jobs div{font-size:13px;color:var(--dim);margin:4px 0}
+.jobs .err{color:var(--bad)}
+dialog{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:16px;padding:0;width:min(520px,94vw);max-height:90vh}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.dh{display:flex;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card)}
+.dh b{margin-right:auto}
+.db{padding:12px 14px;overflow:auto}
+.row{display:flex;align-items:center;gap:10px;margin:10px 0;flex-wrap:wrap}
+.row label{flex:0 0 150px;color:var(--dim);font-size:14px}
+.row>input:not([type=checkbox]),.row>select{flex:1 1 180px}
+.sec{font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--acc);margin:18px 0 4px}
+.hint{font-size:12.5px;color:var(--dim);margin:2px 0 8px}
+.meter{flex:1;height:8px;background:var(--card2);border-radius:5px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--ok);transition:width .1s}
+.kbd{min-width:120px;text-align:left;font-family:ui-monospace,Consolas,monospace}
+.kbd.cap{border-color:var(--warn);color:var(--warn)}
+.status{font-size:12.5px;color:var(--dim)}
+.status b.on{color:var(--ok)}.status b.off{color:var(--bad)}
+#qr img{width:180px;height:180px;border-radius:8px;background:#fff}
+.err{color:var(--bad)}
+.sw{appearance:none;width:42px;height:24px;border-radius:99px;background:var(--card2);border:1px solid var(--line);position:relative;cursor:pointer;flex:0 0 auto;padding:0}
+.sw:checked{background:var(--acc);border-color:var(--acc)}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+.sw:checked::after{left:20px}
+@media (max-width:560px){#grid{grid-template-columns:repeat(2,1fr)}.row label{flex-basis:100%}.hide-sm{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Lite<span>Board</span></h1>
+  <button id="micBtn" class="pill" title="Mute / unmute mic">Mic</button>
+  <button id="stopAll" class="danger pill">■ Stop</button>
+  <button id="gear" class="pill" title="Settings">⚙</button>
+</header>
+<main>
+  <div class="bar">
+    <input id="yt" class="grow" placeholder="Paste a YouTube link (temporary sound)" inputmode="url" autocomplete="off">
+    <button id="ytAdd" class="pri">Add link</button>
+    <button id="upBtn">Upload files</button>
+    <input id="file" type="file" accept="audio/*,video/*,.mp3,.wav,.ogg,.opus,.flac,.m4a,.webm" multiple hidden>
+  </div>
+  <div class="bar"><input id="q" class="grow" placeholder="Search sounds" autocomplete="off"></div>
+  <div class="jobs" id="jobs"></div>
+  <div id="grid"></div>
+  <div id="err" class="err"></div>
+</main>
+
+<dialog id="edit">
+  <div class="dh"><b>Edit sound</b><button data-close>Done</button></div>
+  <div class="db">
+    <div class="row"><label>Name</label><input id="eName"></div>
+    <div class="row"><label>Volume <span id="eGainV"></span></label><input id="eGain" type="range" min="0" max="2" step="0.05"></div>
+    <div class="row"><label>Start at (m:ss)</label><input id="eStart" placeholder="0:00"></div>
+    <div class="row"><label>End at (m:ss)</label><input id="eEnd" placeholder="end of file"></div>
+    <div class="row hk-only"><label>Hotkey</label><button id="eKey" class="kbd">none</button><button id="eKeyClr">Clear</button></div>
+    <div class="hint hk-only">Click the hotkey box, then press the combo. Numpad keys (NumLock on), F13–F24 or Ctrl+Alt+key work best — that combo stops reaching your game, every other key is untouched.</div>
+    <div class="row"><button id="eTest">▶ Test</button><button id="eKeep" class="pri">Keep permanently</button><span style="flex:1"></span><button id="eDel" class="danger">Delete</button></div>
+    <div id="eInfo" class="hint"></div>
+  </div>
+</dialog>
+
+<dialog id="set">
+  <div class="dh"><b>Settings</b><button data-close>Done</button></div>
+  <div class="db">
+    <div class="status" id="stat"></div>
+    <div class="sec">Devices</div>
+    <div class="row"><label>Your real mic</label><select id="mic_device"></select></div>
+    <div class="row"><label>Virtual mic output</label><select id="cable_device"></select></div>
+    <div class="hint">Pick <b>CABLE Input (VB-Audio Virtual Cable)</b>. Then in your game / Discord set the microphone to <b>CABLE Output</b>.</div>
+    <div class="row"><label>Headphones (hear sounds)</label><select id="monitor_device"></select></div>
+    <div class="row"><button id="reAudio">Restart audio</button></div>
+
+    <div class="sec">Mic</div>
+    <div class="row"><label>Send my mic through</label><input type="checkbox" class="sw" id="mic_enabled"></div>
+    <div class="row"><label>Noise suppression</label><input type="checkbox" class="sw" id="denoise"><span class="hint" id="nsInfo"></span></div>
+    <div class="row"><label>Voice gate</label><input type="checkbox" class="sw" id="voice_gate"><span class="hint">silences the mic between words</span></div>
+    <div class="row"><label>Gate sensitivity <span id="gtV"></span></label><input type="range" id="gate_threshold" min="0.1" max="0.9" step="0.05"></div>
+    <div class="row"><label>Mic level</label><div class="meter"><i id="lvl"></i></div></div>
+    <div class="row"><label>Mic volume <span id="mgV"></span></label><input type="range" id="mic_gain" min="0" max="3" step="0.05"></div>
+
+    <div class="sec">Sounds</div>
+    <div class="row"><label>Volume into mic <span id="smV"></span></label><input type="range" id="sounds_to_mic" min="0" max="2" step="0.05"></div>
+    <div class="row"><label>Volume in headphones <span id="shV"></span></label><input type="range" id="sounds_to_monitor" min="0" max="2" step="0.05"></div>
+    <div class="row"><label>Pressing a playing sound</label><select id="press_again"><option value="stop">stops it</option><option value="restart">restarts it</option></select></div>
+    <div class="row"><label>Play sounds over each other</label><input type="checkbox" class="sw" id="overlap"></div>
+
+    <div class="sec hk-only">Global hotkeys</div>
+    <div class="row hk-only"><label>Stop all sounds</label><button class="kbd gk" data-act="stopall">none</button></div>
+    <div class="row hk-only"><label>Mute / unmute mic</label><button class="kbd gk" data-act="mute">none</button></div>
+    <div class="row hk-only"><label>Noise suppression on/off</label><button class="kbd gk" data-act="denoise">none</button></div>
+    <div class="hint hk-only" id="hkErr"></div>
+
+    <div class="sec" id="phoneSec">Phone remote</div>
+    <div id="phone"></div>
+    <div class="hint" id="ver"></div>
+  </div>
+</dialog>
+
+<script>
+const $ = s => document.querySelector(s);
+const qs = new URLSearchParams(location.search);
+if (qs.get('k')) { localStorage.setItem('lb_key', qs.get('k')); history.replaceState(null, '', location.pathname); }
+let KEY = localStorage.getItem('lb_key') || '';
+let S = null, editing = null, capture = null, dragging = false;
+const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
+
+async function api(path, body, raw) {
+  const opt = { method: body === undefined ? 'GET' : 'POST', headers: { 'X-LB': '1', 'X-Key': KEY } };
+  if (raw) { opt.body = raw.data; opt.headers['X-Filename'] = encodeURIComponent(raw.name); }
+  else if (body !== undefined) { opt.body = JSON.stringify(body); opt.headers['Content-Type'] = 'application/json'; }
+  const r = await fetch('/api/' + path, opt);
+  if (r.status === 401) { askPin(); throw new Error('PIN needed'); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+function askPin() {
+  const p = prompt('Enter the 6-digit PIN shown in LiteBoard on your PC (Settings → Phone remote):');
+  if (p) { KEY = p.trim(); localStorage.setItem('lb_key', KEY); }
+}
+const fmt = t => { t = Math.max(0, Math.round(t || 0)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+const parseT = v => { v = (v || '').trim(); if (!v) return 0; const p = v.split(':').map(Number); return p.some(isNaN) ? 0 : p.reduce((a, b) => a * 60 + b, 0); };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function flash(msg) { $('#err').textContent = msg; setTimeout(() => { if ($('#err').textContent === msg) $('#err').textContent = ''; }, 5000); }
+
+// ---------- rendering ----------
+let lastKey = '';
+function render() {
+  if (!S) return;
+  const q = $('#q').value.toLowerCase();
+  const list = S.sounds.filter(s => !q || s.name.toLowerCase().includes(q));
+  const key = JSON.stringify([list.map(s => [s.id, s.name, s.hotkey, s.temp]), q]);
+  if (key !== lastKey) {
+    lastKey = key;
+    $('#grid').innerHTML = list.length ? list.map(s => `
+      <div class="tile" data-id="${s.id}" draggable="${isLocal}">
+        <div class="nm">${esc(s.name)}</div>
+        <div class="meta">${s.temp ? '<span class="tag yt">YT · temp</span>' : ''}${s.hotkey && S.hotkeys_supported ? `<span class="tag">${esc(s.hotkey)}</span>` : ''}<span class="tag dur"></span></div>
+        <button class="ed" data-edit="${s.id}">⋯</button><div class="prog"></div>
+      </div>`).join('') : `<div class="empty">${S.sounds.length ? 'No matches.' : 'No sounds yet. Upload files or paste a YouTube link above.'}</div>`;
+  }
+  const playing = Object.fromEntries(S.playing.map(p => [p.id, p]));
+  document.querySelectorAll('.tile').forEach(t => {
+    const p = playing[t.dataset.id];
+    t.classList.toggle('playing', !!p);
+    t.querySelector('.prog').style.width = p && p.dur ? Math.min(100, p.pos / p.dur * 100) + '%' : '0';
+    t.querySelector('.dur').textContent = p ? fmt(p.pos) + (p.dur ? ' / ' + fmt(p.dur) : '') : '';
+    t.querySelector('.dur').style.display = p ? '' : 'none';
+  });
+  const m = $('#micBtn'), st = S.settings;
+  const live = st.mic_enabled && !st.mic_muted && S.status.mic === 'on';
+  m.className = 'pill ' + (live ? 'on' : 'off');
+  m.textContent = !st.mic_enabled ? 'Mic off' : st.mic_muted ? 'Mic muted' : S.status.mic === 'on' ? 'Mic live' : 'Mic —';
+  $('#jobs').innerHTML = S.jobs.map(j => `<div class="${j.status === 'error' ? 'err' : ''}">${j.status === 'downloading' ? '⏳ Getting audio…' : j.status === 'done' ? '✓ Added' : '✕ ' + esc(j.error)} <span class="hide-sm">${esc(j.url.slice(0, 60))}</span></div>`).join('');
+  if ($('#set').open) renderSettingsLive();
+}
+function renderSettingsLive() {
+  const st = S.status;
+  $('#stat').innerHTML = ['mic', 'cable', 'monitor'].map(k => `${{ mic: 'Mic', cable: 'Virtual mic', monitor: 'Headphones' }[k]}: <b class="${st[k]}">${st[k]}</b>`).join(' · ') + (st.error ? `<div class="err">${esc(st.error)}</div>` : '');
+  $('#lvl').style.width = Math.min(100, S.mic_level * 140) + '%';
+  $('#lvl').style.background = S.voice_prob > S.settings.gate_threshold ? 'var(--ok)' : 'var(--dim)';
+}
+async function openSettings() {
+  const d = await api('devices');
+  const st = S.settings;
+  for (const [id, arr] of [['mic_device', d.inputs], ['cable_device', d.outputs], ['monitor_device', d.outputs]]) {
+    const cur = st[id];
+    const opts = ['', ...arr];
+    if (cur && !arr.includes(cur)) opts.push(cur);
+    $('#' + id).innerHTML = opts.map(n => `<option value="${esc(n)}" ${n === cur ? 'selected' : ''}>${n ? esc(n) + (arr.includes(n) ? '' : ' (not found)') : '— none —'}</option>`).join('');
+  }
+  for (const k of ['mic_enabled', 'denoise', 'voice_gate', 'overlap']) $('#' + k).checked = !!st[k];
+  for (const k of ['gate_threshold', 'mic_gain', 'sounds_to_mic', 'sounds_to_monitor']) $('#' + k).value = st[k];
+  $('#press_again').value = st.press_again;
+  $('#nsInfo').textContent = S.ns_available ? 'RNNoise' : 'unavailable';
+  sliderLabels();
+  document.querySelectorAll('.gk').forEach(b => b.textContent = S.hotkeys[b.dataset.act] || 'none');
+  $('#hkErr').textContent = S.hotkey_errors.length ? 'Could not register (taken by another app?): ' + S.hotkey_errors.join(', ') : '';
+  if (S.phone_url) {
+    $('#phone').innerHTML = `<div class="row"><div id="qr"><img src="/api/qr?${Date.now()}" alt="QR"></div><div style="flex:1"><div class="hint">Scan with your phone camera (same Wi-Fi), then use your browser's “Add to Home screen”.</div><div>PIN: <b style="font-size:20px;letter-spacing:2px">${S.pin}</b></div><div class="hint" style="word-break:break-all">${esc(S.phone_url)}</div></div></div>`;
+  } else { $('#phoneSec').style.display = 'none'; }
+  $('#ver').textContent = 'LiteBoard v' + S.version;
+  renderSettingsLive();
+  $('#set').showModal();
+}
+function sliderLabels() {
+  const pct = v => Math.round(v * 100) + '%';
+  $('#gtV').textContent = Math.round($('#gate_threshold').value * 100) + '%';
+  $('#mgV').textContent = pct($('#mic_gain').value);
+  $('#smV').textContent = pct($('#sounds_to_mic').value);
+  $('#shV').textContent = pct($('#sounds_to_monitor').value);
+}
+
+// ---------- polling ----------
+let polling = false;
+async function poll() {
+  if (polling || document.hidden) return;
+  polling = true;
+  try { S = await api('state'); render(); } catch (e) { if (e.message !== 'PIN needed') flash('Can\'t reach LiteBoard on your PC'); }
+  polling = false;
+}
+setInterval(poll, 600);
+document.addEventListener('visibilitychange', poll);
+poll();
+
+// ---------- events ----------
+$('#grid').addEventListener('click', async e => {
+  const ed = e.target.closest('[data-edit]');
+  if (ed) { openEdit(ed.dataset.edit); return; }
+  const t = e.target.closest('.tile');
+  if (!t || dragging) return;
+  try { await api('play', { id: t.dataset.id }); poll(); } catch (er) { flash(er.message); }
+});
+$('#stopAll').onclick = () => api('stopall', {}).then(poll);
+$('#micBtn').onclick = () => S && api('settings', { mic_muted: !S.settings.mic_muted }).then(poll);
+$('#gear').onclick = () => S && openSettings();
+$('#q').oninput = render;
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
+
+function addYT() {
+  const url = $('#yt').value.trim();
+  if (!url) return;
+  let start = 0;
+  try { const u = new URL(url); const t = u.searchParams.get('t') || u.searchParams.get('start'); if (t) start = parseInt(t) || 0; } catch (e) {}
+  api('youtube', { url, start }).then(() => { $('#yt').value = ''; poll(); }).catch(e => flash(e.message));
+}
+$('#ytAdd').onclick = addYT;
+$('#yt').onkeydown = e => { if (e.key === 'Enter') addYT(); };
+$('#upBtn').onclick = () => $('#file').click();
+$('#file').onchange = async () => {
+  for (const f of $('#file').files) {
+    $('#jobs').insertAdjacentHTML('beforeend', `<div>⏫ Uploading ${esc(f.name)}…</div>`);
+    try { await api('upload', null, { name: f.name, data: f }); } catch (e) { flash(f.name + ': ' + e.message); }
+  }
+  $('#file').value = ''; lastKey = ''; poll();
+};
+
+// settings changes
+['mic_device', 'cable_device', 'monitor_device', 'press_again'].forEach(id => $('#' + id).onchange = e => api('settings', { [id]: e.target.value }).then(poll).catch(er => flash(er.message)));
+['mic_enabled', 'denoise', 'voice_gate', 'overlap'].forEach(id => $('#' + id).onchange = e => api('settings', { [id]: e.target.checked }).then(poll));
+['gate_threshold', 'mic_gain', 'sounds_to_mic', 'sounds_to_monitor'].forEach(id => {
+  $('#' + id).oninput = sliderLabels;
+  $('#' + id).onchange = e => api('settings', { [id]: +e.target.value });
+});
+$('#reAudio').onclick = () => api('restart_audio', {}).then(poll);
+
+// ---------- edit dialog ----------
+function openEdit(id) {
+  const s = S.sounds.find(x => x.id === id); if (!s) return;
+  editing = s;
+  $('#eName').value = s.name;
+  $('#eGain').value = s.gain; $('#eGainV').textContent = Math.round(s.gain * 100) + '%';
+  $('#eStart').value = s.start ? fmt(s.start) : '';
+  $('#eEnd').value = s.end ? fmt(s.end) : '';
+  $('#eKey').textContent = s.hotkey || 'none';
+  $('#eKeep').style.display = s.temp ? '' : 'none';
+  $('#eInfo').textContent = s.temp ? 'Temporary: removed when LiteBoard closes unless you keep it.' : '';
+  $('#edit').showModal();
+}
+const saveEdit = f => editing && api('sound/update', { id: editing.id, ...f }).then(s => { Object.assign(editing, s); lastKey = ''; poll(); }).catch(e => flash(e.message));
+$('#eName').onchange = e => saveEdit({ name: e.target.value.trim() || editing.name });
+$('#eGain').oninput = e => { $('#eGainV').textContent = Math.round(e.target.value * 100) + '%'; };
+$('#eGain').onchange = e => saveEdit({ gain: +e.target.value });
+$('#eStart').onchange = e => saveEdit({ start: parseT(e.target.value) });
+$('#eEnd').onchange = e => saveEdit({ end: parseT(e.target.value) });
+$('#eKeyClr').onclick = () => { $('#eKey').textContent = 'none'; saveEdit({ hotkey: '' }); };
+$('#eTest').onclick = () => api('play', { id: editing.id }).then(poll);
+$('#eKeep').onclick = () => api('sound/keep', { id: editing.id }).then(() => { $('#edit').close(); lastKey = ''; poll(); });
+$('#eDel').onclick = () => { if (confirm('Delete "' + editing.name + '"?')) api('sound/delete', { id: editing.id }).then(() => { $('#edit').close(); lastKey = ''; poll(); }); };
+
+// ---------- hotkey capture ----------
+const CODE = { Space: 'space', PageUp: 'pgup', PageDown: 'pgdn', Home: 'home', End: 'end', Insert: 'insert', Delete: 'delete', ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Pause: 'pause', ScrollLock: 'scrolllock', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backquote: '`', Backslash: '\\', NumpadAdd: 'num+', NumpadSubtract: 'num-', NumpadMultiply: 'num*', NumpadDivide: 'num/', NumpadDecimal: 'num.' };
+function codeName(c) {
+  if (CODE[c]) return CODE[c];
+  let m;
+  if ((m = c.match(/^Key([A-Z])$/))) return m[1].toLowerCase();
+  if ((m = c.match(/^Digit(\d)$/))) return m[1];
+  if ((m = c.match(/^Numpad(\d)$/))) return 'num' + m[1];
+  if ((m = c.match(/^F(\d{1,2})$/))) return 'f' + m[1];
+  return null;
+}
+function startCapture(btn, done) {
+  if (capture) capture.btn.classList.remove('cap');
+  capture = { btn, done };
+  btn.classList.add('cap'); btn.textContent = 'press keys… (Esc cancel)';
+}
+document.addEventListener('keydown', e => {
+  if (!capture) return;
+  e.preventDefault(); e.stopPropagation();
+  if (['Control', 'Alt', 'Shift', 'Meta'].includes(e.key)) return;
+  const { btn, done } = capture;
+  if (e.key === 'Escape') { capture = null; btn.classList.remove('cap'); btn.textContent = btn.dataset.prev || 'none'; return; }
+  const k = codeName(e.code);
+  if (!k) return;
+  const combo = [e.ctrlKey && 'ctrl', e.altKey && 'alt', e.shiftKey && 'shift', e.metaKey && 'win', k].filter(Boolean).join('+');
+  capture = null; btn.classList.remove('cap'); btn.textContent = combo; done(combo);
+}, true);
+$('#eKey').onclick = () => { $('#eKey').dataset.prev = editing.hotkey || 'none'; startCapture($('#eKey'), c => saveEdit({ hotkey: c })); };
+document.querySelectorAll('.gk').forEach(b => b.onclick = () => { b.dataset.prev = b.textContent; startCapture(b, c => api('hotkeys', { [b.dataset.act]: c }).then(poll)); });
+document.querySelectorAll('.gk').forEach(b => b.oncontextmenu = e => { e.preventDefault(); b.textContent = 'none'; api('hotkeys', { [b.dataset.act]: '' }); });
+if (!isLocal) document.querySelectorAll('.hk-only').forEach(el => el.style.display = 'none');
+
+// ---------- drag to reorder (PC) ----------
+let dragId = null;
+$('#grid').addEventListener('dragstart', e => { const t = e.target.closest('.tile'); if (t) { dragId = t.dataset.id; dragging = true; } });
+$('#grid').addEventListener('dragover', e => e.preventDefault());
+$('#grid').addEventListener('drop', e => {
+  e.preventDefault();
+  const t = e.target.closest('.tile'); setTimeout(() => dragging = false, 50);
+  if (!t || !dragId || t.dataset.id === dragId) return;
+  const ids = S.sounds.map(s => s.id).filter(i => i !== dragId);
+  ids.splice(ids.indexOf(t.dataset.id), 0, dragId);
+  S.sounds.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); lastKey = ''; render();
+  api('reorder', { ids });
+});
+$('#grid').addEventListener('dragend', () => setTimeout(() => dragging = false, 50));
+// drop audio files from Explorer onto the page
+document.addEventListener('dragover', e => { if (e.dataTransfer.types.includes('Files')) e.preventDefault(); });
+document.addEventListener('drop', async e => {
+  if (!e.dataTransfer.files.length) return;
+  e.preventDefault();
+  for (const f of e.dataTransfer.files) { try { await api('upload', null, { name: f.name, data: f }); } catch (er) { flash(f.name + ': ' + er.message); } }
+  lastKey = ''; poll();
+});
+</script>
+</body>
+</html>
