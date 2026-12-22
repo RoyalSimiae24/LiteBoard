@@ -1,38 +1,96 @@
 name: Build LiteBoard
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: write
+
 jobs:
-  build:
+  windows:
     runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install
+      - name: Build LiteBoard.exe
         run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt pyinstaller
-          pip install --no-deps pyrnnoise==0.4.6
-      - name: Build
-        run: >
-          pyinstaller --noconfirm --clean --onedir --windowed --name LiteBoard --icon assets\icon.ico
-          --add-data "liteboard\web;web" --collect-binaries pyrnnoise --hidden-import pystray._win32
-          --exclude-module tkinter --exclude-module matplotlib --exclude-module scipy run_liteboard.py
-      - name: Smoke test (RNNoise + audio libs load)
-        run: python -c "from liteboard import denoise, engine; assert denoise.available(); print(engine.Engine().devices())"
+          set -o pipefail
+          {
+            python -m pip install --upgrade pip &&
+            pip install -r requirements.txt pyinstaller &&
+            pip install --no-deps pyrnnoise==0.4.6 &&
+            python -c "from liteboard import denoise, engine; assert denoise.available(), 'rnnoise missing'; print(engine.Engine().devices())" &&
+            pyinstaller --noconfirm --clean --onedir --windowed --name LiteBoard --icon assets/icon.ico \
+              --add-data "liteboard/web;web" --collect-binaries pyrnnoise --hidden-import pystray._win32 \
+              --exclude-module tkinter --exclude-module matplotlib --exclude-module scipy run_liteboard.py
+          } 2>&1 | tee windows-build-log.txt
       - name: Zip
-        run: Compress-Archive -Path dist\LiteBoard -DestinationPath LiteBoard-windows.zip
+        run: |
+          mkdir -p out
+          powershell -Command "Compress-Archive -Path dist/LiteBoard -DestinationPath out/LiteBoard-windows.zip"
       - uses: actions/upload-artifact@v4
         with:
-          name: LiteBoard-windows
-          path: LiteBoard-windows.zip
-      - name: Release
-        if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
+          name: windows
+          path: out/LiteBoard-windows.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          files: LiteBoard-windows.zip
+          name: windows-log
+          path: windows-build-log.txt
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Build LiteBoard-Remote.apk
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          set -o pipefail
+          cd android
+          gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee ../android-build-log.txt
+          mkdir -p ../out
+          cp app/build/outputs/apk/release/app-release.apk ../out/LiteBoard-Remote.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: out/LiteBoard-Remote.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-log
+          path: android-build-log.txt
+
+  release:
+    needs: [windows, android]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - run: ls -la out
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.1.${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: LiteBoard v1.1.${{ github.run_number }}
+          prerelease: ${{ needs.windows.result != 'success' || needs.android.result != 'success' }}
+          body: |
+            **PC:** download `LiteBoard-windows.zip`, unzip it, open the `LiteBoard` folder and run `LiteBoard.exe`.
+            **Phone:** download `LiteBoard-Remote.apk` on your phone and install it.
+            Windows build: ${{ needs.windows.result }} · Android build: ${{ needs.android.result }}
+          files: out/*

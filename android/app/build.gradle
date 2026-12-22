@@ -1,0 +1,45 @@
+plugins {
+    id 'com.android.application'
+}
+
+def buildNum = (System.getenv("BUILD_NUMBER") ?: "1").toInteger()
+
+android {
+    namespace 'com.royalsimiae.liteboard'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.royalsimiae.liteboard"
+        minSdk 26
+        targetSdk 34
+        versionCode buildNum
+        versionName "1.1." + buildNum
+    }
+
+    // Fixed key so new versions install over old ones without uninstalling.
+    signingConfigs {
+        release {
+            storeFile file("liteboard-remote.keystore")
+            storePassword "liteboard"
+            keyAlias "liteboard"
+            keyPassword "liteboard"
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

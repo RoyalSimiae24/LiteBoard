@@ -216,7 +216,7 @@ async function openSettings() {
   document.querySelectorAll('.gk').forEach(b => b.textContent = S.hotkeys[b.dataset.act] || 'none');
   $('#hkErr').textContent = S.hotkey_errors.length ? 'Could not register (taken by another app?): ' + S.hotkey_errors.join(', ') : '';
   if (S.phone_url) {
-    $('#phone').innerHTML = `<div class="row"><div id="qr"><img src="/api/qr?${Date.now()}" alt="QR"></div><div style="flex:1"><div class="hint">Scan with your phone camera (same Wi-Fi), then use your browser's “Add to Home screen”.</div><div>PIN: <b style="font-size:20px;letter-spacing:2px">${S.pin}</b></div><div class="hint" style="word-break:break-all">${esc(S.phone_url)}</div></div></div>`;
+    $('#phone').innerHTML = `<div class="row"><div id="qr"><img src="/api/qr?${Date.now()}" alt="QR"></div><div style="flex:1"><div class="hint">Open the <b>LiteBoard app</b> on your phone (same Wi-Fi). It finds this PC by itself; type this PIN when asked. (Or scan the QR to use it in a browser.)</div><div>PIN: <b style="font-size:20px;letter-spacing:2px">${S.pin}</b></div><div class="hint" style="word-break:break-all">${esc(S.phone_url)}</div></div></div>`;
   } else { $('#phoneSec').style.display = 'none'; }
   $('#ver').textContent = 'LiteBoard v' + S.version;
   renderSettingsLive();

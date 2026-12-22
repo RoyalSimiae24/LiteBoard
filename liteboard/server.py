@@ -22,6 +22,15 @@ def web_dir():
     return p
 
 
+def _is_ip(h):
+    import ipaddress
+    try:
+        ipaddress.ip_address(h)
+        return True
+    except ValueError:
+        return False
+
+
 def lan_ip():
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
@@ -69,8 +78,9 @@ def make_handler(app):
             # check blocks DNS-rebinding tricks.
             if self.headers.get("X-LB") != "1":
                 return False
-            host = (self.headers.get("Host") or "").rsplit(":", 1)[0].strip("[]")
-            if host not in ("localhost", "127.0.0.1", "::1", app.ip):
+            host = (self.headers.get("Host") or "").strip()
+            host = host[1:].split("]")[0] if host.startswith("[") else host.rsplit(":", 1)[0]
+            if host != "localhost" and not _is_ip(host):
                 return False
             if self._local():
                 return True

@@ -14,7 +14,8 @@ from liteboard.library import Library
 from liteboard.server import lan_ip, serve
 from liteboard.youtube import YouTube
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
+DISCOVERY_PORT = 8766
 GLOBAL_ACTIONS = ("stopall", "mute", "denoise")
 
 
@@ -167,8 +168,28 @@ class App:
             self.lib.clear_temp()
             threading.Thread(target=self.httpd.shutdown, daemon=True).start()
 
+    def _discovery(self):
+        """Answers the phone app's "is LiteBoard here?" broadcast on the Wi-Fi."""
+        import json
+        import socket
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            s.bind(("", DISCOVERY_PORT))
+        except OSError:
+            return
+        reply = json.dumps({"app": "LiteBoard", "name": socket.gethostname(), "port": self.port}).encode()
+        while True:
+            try:
+                data, addr = s.recvfrom(256)
+                if data.strip() == b"LITEBOARD_DISCOVER":
+                    s.sendto(reply, addr)
+            except OSError:
+                pass
+
     def run(self, open_browser=True):
         threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+        threading.Thread(target=self._discovery, daemon=True).start()
         if open_browser:
             self.open_panel()
         try:

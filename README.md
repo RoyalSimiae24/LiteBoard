@@ -20,17 +20,20 @@ This adds two devices:
 - **CABLE Input**: LiteBoard sends audio *into* this one.
 - **CABLE Output**: games and Discord use this one as their microphone.
 
-### Get LiteBoard.exe (pick one)
+### Get LiteBoard.exe and the phone app
+Go to **Releases** on this repo page (right side, or `/releases`) and open the newest one. It has two files:
+- **LiteBoard-windows.zip** (for the PC). Unzip it, open the `LiteBoard` folder inside and run **LiteBoard.exe**. Keep the exe together with the `_internal` folder next to it. If Windows shows "Windows protected your PC", click **More info → Run anyway**. That warning appears because the app isn't from a paid, signed publisher.
+- **LiteBoard-Remote.apk** (for your Android phone). See "Phone remote" below.
 
-**Option A: build it on your PC**
+> The green **Code → Download ZIP** button gives you the *source code*, not the app. Use Releases instead.
+
+Every push to `main` builds a fresh release automatically.
+
+**Or build it on your PC yourself**
 1. Install Python 3.12 (`winget install Python.Python.3.12`, or from python.org with "Add to PATH" ticked).
 2. Double-click `build.bat` and wait a few minutes.
 3. Your app is `dist\LiteBoard\LiteBoard.exe`. You can move the whole `LiteBoard` folder anywhere you like.
 
-**Option B: let GitHub build it** (the same way you did Yard Ledger)
-1. Make a new GitHub repo and upload this folder, including the `.github` folder.
-2. Create a release/tag named `v1.0.0`. GitHub Actions builds the app and attaches `LiteBoard-windows.zip` to the release.
-3. Download it and unzip it.
 
 ## 2. First launch
 1. Run `LiteBoard.exe`. The control panel opens in your browser and a purple icon appears in the system tray.
@@ -43,10 +46,24 @@ This adds two devices:
 
 Closing the browser tab doesn't close LiteBoard. To quit, right-click the tray icon and choose **Quit**. Keeping the panel closed while gaming uses the least resources.
 
-## 3. Phone remote
-On the PC, go to **Settings → Phone remote** and scan the QR code with your phone camera. The phone and PC must be on the same Wi-Fi.
-In Chrome on your phone, use **⋮ → Add to Home screen** to get an app icon.
-The QR code includes a 6-digit PIN, so other people on your Wi-Fi can't control your board.
+## 3. Phone remote (Android app)
+1. On your phone, open this repo's newest Release and download **LiteBoard-Remote.apk**.
+2. Tap the download to install it. Android will ask you to allow installs from your browser ("Install unknown apps"). Allow it once, then go back and install.
+3. Open **LiteBoard** on your phone while LiteBoard is running on your PC and both are on the same Wi-Fi. The app finds your PC by itself.
+4. Type the 6-digit **PIN** shown on the PC (**Settings → Phone remote**). The PIN stops other people on your Wi-Fi from controlling your board.
+
+In the app:
+- **Tap** a sound to play it. Tap it again to stop it (or restart it, depending on your setting).
+- **Long-press** a sound to change its volume, rename it, keep a YouTube sound permanently, or delete it.
+- **■ Stop** stops everything, and the **Mic** button mutes or unmutes your mic.
+- **YouTube:** in the YouTube app, tap **Share → LiteBoard** and the video's audio is added as a temporary sound. You can also paste a link.
+- **+ File** uploads audio from your phone to the PC. You can also share an audio file to LiteBoard from another app.
+- ⚙ has the volume sliders and the noise suppression and voice gate switches.
+
+New versions install over the old one, so there's no need to uninstall first.
+If the app can't find your PC, type the PC's address shown under **Settings → Phone remote** on the PC (the numbers before `:8765`), and make sure Windows Firewall allows LiteBoard on **Private** networks.
+
+(You can also scan the QR code on the PC to use the same board in your phone's browser.)
 
 ## 4. Hotkeys
 Hover a sound, click **⋯**, click the Hotkey box and press the combo you want.
